@@ -30,7 +30,7 @@ require (
 	github.com/spf13/pflag v1.1.0
 	github.com/spf13/viper v1.21.0
 	github.com/stretchr/testify v1.12.1
-	github.com/tecnickcom/farmhash64 v1.10.10
+	github.com/tecnickcom/farmhash64 v1.10.11
 	github.com/tecnickcom/statsd v1.1.14
 	github.com/undefinedlabs/go-mpatch v1.0.7
 	github.com/valkey-io/valkey-go v1.0.80
