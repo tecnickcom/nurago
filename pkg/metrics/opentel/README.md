@@ -106,10 +106,10 @@ More runnable examples are on [pkg.go.dev](https://pkg.go.dev/github.com/tecnick
 
 ## Dependencies
 
-Importing this package pulls 29 external modules:
+Importing this package pulls 30 external modules:
 
 - `github.com/XSAM/otelsql`
-- `github.com/cenkalti/backoff/v5`
+- `github.com/cenkalti/backoff/v7`
 - `github.com/cespare/xxhash/v2`
 - `github.com/felixge/httpsnoop`
 - `github.com/go-logr/logr`
@@ -130,6 +130,7 @@ Importing this package pulls 29 external modules:
 - `go.opentelemetry.io/otel/sdk/metric`
 - `go.opentelemetry.io/otel/trace`
 - `go.opentelemetry.io/proto/otlp`
+- `go.opentelemetry.io/proto/slim/otlp`
 - `golang.org/x/net`
 - `golang.org/x/sys`
 - `golang.org/x/text`
