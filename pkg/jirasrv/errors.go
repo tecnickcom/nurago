@@ -13,4 +13,8 @@ var (
 
 	// ErrInvalidRetryConfig is returned by New when the retry options are invalid.
 	ErrInvalidRetryConfig = errors.New("jirasrv: invalid retry configuration")
+
+	// ErrInvalidEndpoint is returned by SendRequest when the endpoint resolves
+	// outside the API base path.
+	ErrInvalidEndpoint = errors.New("jirasrv: invalid endpoint")
 )

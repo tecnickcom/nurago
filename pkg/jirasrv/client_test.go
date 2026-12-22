@@ -350,11 +350,17 @@ func TestSendRequest(t *testing.T) {
 		createMockHandler func(t *testing.T) http.HandlerFunc
 		setupMocks        func(client *MockHTTPClient)
 		setupPatches      func() (*mpatch.Patch, error)
+		endpoint          string
 		req               any
 		query             *url.Values
 		wantStatusCode    int
 		wantErr           bool
 	}{
+		{
+			name:     "endpoint outside api base path",
+			endpoint: "../../admin",
+			wantErr:  true,
+		},
 		{
 			name: "failed to execute request - transport error",
 			setupMocks: func(m *MockHTTPClient) {
@@ -493,6 +499,10 @@ func TestSendRequest(t *testing.T) {
 				tt.query.Set("queryparam", "value")
 			}
 
+			if tt.endpoint != "" {
+				endpoint = tt.endpoint
+			}
+
 			resp, err := c.SendRequest(t.Context(), http.MethodPost, endpoint, tt.query, tt.req)
 
 			if tt.wantErr {
@@ -606,4 +616,71 @@ func TestNew_sentinelErrors(t *testing.T) {
 
 	_, err = New("http://service.domain.invalid:1234", "0123456789abcdef", WithRetryAttempts(0))
 	require.ErrorIs(t, err, ErrInvalidRetryConfig)
+}
+
+func TestClient_endpointURL(t *testing.T) {
+	t.Parallel()
+
+	c, err := New("https://jira.example.com/base", "0123456789abcdef")
+	require.NoError(t, err)
+
+	tests := []struct {
+		name     string
+		endpoint string
+		want     string
+		wantErr  bool
+	}{
+		{
+			name:     "absolute endpoint",
+			endpoint: "/issue/PROJ-42",
+			want:     "https://jira.example.com/base/rest/api/2/issue/PROJ-42",
+		},
+		{
+			name:     "relative endpoint",
+			endpoint: "issue/PROJ-42/comment",
+			want:     "https://jira.example.com/base/rest/api/2/issue/PROJ-42/comment",
+		},
+		{
+			name:     "empty endpoint",
+			endpoint: "",
+			want:     "https://jira.example.com/base/rest/api/2",
+		},
+		{
+			name:     "dot segments inside base",
+			endpoint: "issue/../search",
+			want:     "https://jira.example.com/base/rest/api/2/search",
+		},
+		{
+			name:     "dot segments outside base",
+			endpoint: "../../../admin",
+			wantErr:  true,
+		},
+		{
+			name:     "sibling path with shared prefix",
+			endpoint: "../2x",
+			wantErr:  true,
+		},
+		{
+			name:     "percent-encoded dot segments outside base",
+			endpoint: "%2e%2e/%2E%2E/admin",
+			wantErr:  true,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			got, err := c.endpointURL(tt.endpoint)
+			if tt.wantErr {
+				require.ErrorIs(t, err, ErrInvalidEndpoint)
+				require.Nil(t, got)
+
+				return
+			}
+
+			require.NoError(t, err)
+			require.Equal(t, tt.want, got.String())
+		})
+	}
 }

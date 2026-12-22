@@ -9,7 +9,9 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"path"
 	"reflect"
+	"strings"
 	"time"
 
 	"github.com/tecnickcom/nurago/pkg/httpretrier"
@@ -162,7 +164,8 @@ func (c *Client) HealthCheck(ctx context.Context) (err error) {
 //
 // It builds the target URL from endpoint and query, JSON-encodes request when
 // provided, applies auth/content headers, and executes through the configured
-// method-aware retrier.
+// method-aware retrier. It returns [ErrInvalidEndpoint] when endpoint resolves
+// outside the API base path.
 //
 // NOTE: The caller must close the response body.
 //
@@ -178,10 +181,12 @@ func (c *Client) SendRequest(
 	query *url.Values,
 	request any,
 ) (*http.Response, error) {
-	var (
-		buffer io.Reader
-		err    error
-	)
+	targetURL, err := c.endpointURL(endpoint)
+	if err != nil {
+		return nil, err
+	}
+
+	var buffer io.Reader
 
 	if request != nil {
 		buffer, err = c.requestBuffer(ctx, request)
@@ -190,7 +195,6 @@ func (c *Client) SendRequest(
 		}
 	}
 
-	targetURL := c.apiURL.JoinPath(endpoint)
 	if query != nil {
 		targetURL.RawQuery = query.Encode()
 	}
@@ -201,6 +205,22 @@ func (c *Client) SendRequest(
 	}
 
 	return c.retrierForMethod(httpMethod).Do(r) //nolint:wrapcheck
+}
+
+// endpointURL joins endpoint to the API base URL and rejects results outside
+// the API base path, including percent-encoded dot segments.
+func (c *Client) endpointURL(endpoint string) (*url.URL, error) {
+	// endpoint is a multi-segment path, so it cannot be escaped as one element.
+	targetURL := c.apiURL.JoinPath(endpoint) //nolint:gosec // containment is checked below
+
+	base := strings.TrimSuffix(c.apiURL.Path, "/")
+	clean := path.Clean(targetURL.Path)
+
+	if clean != base && !strings.HasPrefix(clean, base+"/") {
+		return nil, fmt.Errorf("%w %q", ErrInvalidEndpoint, endpoint)
+	}
+
+	return targetURL, nil
 }
 
 // requestBuffer validates request and JSON-encodes it into a buffer.

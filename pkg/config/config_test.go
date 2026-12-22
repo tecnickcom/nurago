@@ -1100,17 +1100,13 @@ func Test_loadConfig(t *testing.T) {
 			}
 
 			if tt.wantConfig != nil {
-				cfgStr := func() string {
-					data, _ := json.Marshal(tt.targetConfig)
-					return string(data)
-				}()
+				cfgData, merr := json.Marshal(tt.targetConfig)
+				require.NoError(t, merr)
 
-				wantCfgStr := func() string {
-					data, _ := json.Marshal(tt.wantConfig)
-					return string(data)
-				}()
+				wantCfgData, merr := json.Marshal(tt.wantConfig)
+				require.NoError(t, merr)
 
-				if cfgStr != wantCfgStr {
+				if cfgStr, wantCfgStr := string(cfgData), string(wantCfgData); cfgStr != wantCfgStr {
 					t.Errorf("loadRemoteSourceConfig() got = %s, want = %s", cfgStr, wantCfgStr)
 				}
 			}
